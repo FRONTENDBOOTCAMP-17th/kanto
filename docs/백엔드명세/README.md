@@ -41,7 +41,7 @@ Next.js에 흩어진 서버 기능(Route Handler, Server Action)을 **AWS의 Nod
 
 | 심각도 | 문제 | 위치 | 확인 |
 |---|---|---|---|
-| **긴급** | 관리자 권한 변경 Server Action에 권한 검사가 없음. 서비스 롤 키로 `users.role`을 바꾸기 때문에, Action ID를 알아내면 누구나 자신을 `super_admin`으로 올릴 수 있음 (`setAdminRole`, `promoteToAdmin`, `revokeAdmin`, `assignTeam`, `createTeam`, `deleteTeam`, `setTeamPermissions`) | `src/app/[locale]/(admin)/admin/operation/permissions/actions.ts` | 코드로 직접 확인 |
+| ~~긴급~~ **해결됨** (#730) | 관리자 권한 변경 Server Action에 권한 검사가 없음. 서비스 롤 키로 `users.role`을 바꾸기 때문에, Action ID를 알아내면 누구나 자신을 `super_admin`으로 올릴 수 있음 (`setAdminRole`, `promoteToAdmin`, `revokeAdmin`, `assignTeam`, `createTeam`, `deleteTeam`, `setTeamPermissions`). 파일 내 모든 액션에 `requireSuperAdmin()` 추가로 해결 | `src/app/[locale]/(admin)/admin/operation/permissions/actions.ts` | 코드로 직접 확인 |
 | 높음 | 신고 처리·회원 상세 Server Action에 권한 검사가 없음 (`resolvePostReports`, `resolveUserReports`, `getUserDetailAction`, `getPostDetailAction`) | `src/app/[locale]/(admin)/admin/**` | 분석 결과 |
 | 높음 | 점수 재계산 Server Action에 인증이 없어, 누구나 전체 KTS/KPPS 배치를 실행할 수 있음 (`refreshKtsScore`) | `src/app/[locale]/(user)/profile/_lib/actions.ts` | 코드로 직접 확인 |
 | 높음 | `mark_chat_read` RPC가 참여자 검사 없이 SECURITY DEFINER로 실행됨 | Supabase 함수 | 분석 결과 |
