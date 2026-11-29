@@ -2,7 +2,7 @@
 
 import { createAdminClient } from "@/utils/supabase/admin";
 import { revalidatePath } from "next/cache";
-import { getSessionUser } from "@/services/user/user";
+import { requireSuperAdmin } from "@/services/user/user";
 import { insertAuditLog } from "@/services/admin/auditLog";
 
 export type AdminPermission =
@@ -44,6 +44,7 @@ type RawUser  = { id: number; name: string; email: string | null; created_at: st
 const raw = (db: ReturnType<typeof createAdminClient>) => db as any;
 
 export async function getAdmins(): Promise<AdminAccount[]> {
+  await requireSuperAdmin();
   const db = createAdminClient();
   const { data } = await raw(db)
     .from("users")
@@ -62,6 +63,7 @@ export async function getAdmins(): Promise<AdminAccount[]> {
 }
 
 export async function getTeams(): Promise<Team[]> {
+  await requireSuperAdmin();
   const db = createAdminClient();
   const { data } = await raw(db)
     .from("admin_teams")
@@ -77,6 +79,7 @@ export async function getTeams(): Promise<Team[]> {
 }
 
 export async function searchUsers(query: string): Promise<UserResult[]> {
+  await requireSuperAdmin();
   if (!query.trim()) return [];
   const db = createAdminClient();
   const { data } = await raw(db)
@@ -94,22 +97,23 @@ export async function searchUsers(query: string): Promise<UserResult[]> {
 }
 
 export async function promoteToAdmin(userId: number, teamId: number | null) {
+  const actor = await requireSuperAdmin();
   const db = createAdminClient();
   await raw(db).from("users").update({ role: "admin", admin_team_id: teamId }).eq("id", userId);
-  const actor = await getSessionUser();
-  if (actor) await insertAuditLog(actor, "promote_admin", { targetType: "user", targetId: userId });
+  await insertAuditLog(actor, "promote_admin", { targetType: "user", targetId: userId });
   revalidatePath("/admin/operation/permissions");
 }
 
 export async function revokeAdmin(userId: number) {
+  const actor = await requireSuperAdmin();
   const db = createAdminClient();
   await raw(db).from("users").update({ role: "user", admin_team_id: null }).eq("id", userId);
-  const actor = await getSessionUser();
-  if (actor) await insertAuditLog(actor, "revoke_admin", { targetType: "user", targetId: userId });
+  await insertAuditLog(actor, "revoke_admin", { targetType: "user", targetId: userId });
   revalidatePath("/admin/operation/permissions");
 }
 
 export async function createTeam(name: string): Promise<Team | null> {
+  await requireSuperAdmin();
   const db = createAdminClient();
   const { data } = await raw(db)
     .from("admin_teams")
@@ -122,12 +126,14 @@ export async function createTeam(name: string): Promise<Team | null> {
 }
 
 export async function deleteTeam(teamId: number) {
+  await requireSuperAdmin();
   const db = createAdminClient();
   await raw(db).from("admin_teams").delete().eq("id", teamId);
   revalidatePath("/admin/operation/permissions");
 }
 
 export async function setTeamPermissions(teamId: number, permissions: AdminPermission[]) {
+  await requireSuperAdmin();
   const db = createAdminClient();
   await raw(db).from("team_permissions").delete().eq("team_id", teamId);
   if (permissions.length > 0) {
@@ -137,12 +143,14 @@ export async function setTeamPermissions(teamId: number, permissions: AdminPermi
 }
 
 export async function assignTeam(adminId: number, teamId: number | null) {
+  await requireSuperAdmin();
   const db = createAdminClient();
   await raw(db).from("users").update({ admin_team_id: teamId }).eq("id", adminId);
   revalidatePath("/admin/operation/permissions");
 }
 
 export async function setAdminRole(userId: number, role: "admin" | "super_admin") {
+  await requireSuperAdmin();
   const db = createAdminClient();
   await raw(db).from("users").update({ role }).eq("id", userId);
   revalidatePath("/admin/operation/permissions");
